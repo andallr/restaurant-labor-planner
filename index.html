@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restaurant Labor Planner</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3348;
+      --text: #e2e8f0;
+      --text-muted: #718096;
+      --accent: #6366f1;
+      --accent-hover: #4f52d9;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --green-bg: #14532d33;
+      --yellow-bg: #78350f33;
+      --red-bg: #7f1d1d33;
+      --radius: 8px;
+      --shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header h1 span { font-size: 22px; }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: var(--radius);
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+    .btn-danger { background: #7f1d1d; color: #fca5a5; border: 1px solid #991b1b; }
+    .btn-danger:hover { background: #991b1b; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      gap: 24px;
+    }
+
+    /* Budget Panel */
+    .budget-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      align-items: end;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .field-group input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-size: 14px;
+      transition: border-color 0.15s;
+    }
+
+    .field-group input:focus { outline: none; border-color: var(--accent); }
+
+    .budget-result {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+    }
+
+    .budget-result .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 4px; }
+    .budget-result .value { font-size: 28px; font-weight: 800; color: var(--accent); }
+
+    /* Status bar */
+    .status-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-card .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 6px; }
+    .stat-card .stat-value { font-size: 24px; font-weight: 800; }
+
+    .stat-card.green { border-color: var(--green); background: var(--green-bg); }
+    .stat-card.green .stat-value { color: var(--green); }
+    .stat-card.yellow { border-color: var(--yellow); background: var(--yellow-bg); }
+    .stat-card.yellow .stat-value { color: var(--yellow); }
+    .stat-card.red { border-color: var(--red); background: var(--red-bg); }
+    .stat-card.red .stat-value { color: var(--red); }
+
+    /* Two-column layout */
+    .two-col { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
+
+    @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+    /* Staff panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-header h2 { font-size: 14px; font-weight: 700; }
+
+    .panel-body { padding: 16px; }
+
+    /* Add staff form */
+    .add-staff-form {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    select:focus, input:focus { outline: none; border-color: var(--accent); }
+
+    select option { background: var(--surface); }
+
+    /* Staff list */
+    .staff-list { display: grid; gap: 6px; max-height: 420px; overflow-y: auto; }
+
+    .staff-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .staff-info { flex: 1; min-width: 0; }
+    .staff-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .staff-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .role-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    .role-Server     { background: #1e3a5f; color: #93c5fd; }
+    .role-Cook       { background: #3d1a00; color: #fdba74; }
+    .role-Host       { background: #1a1a3d; color: #c4b5fd; }
+    .role-Bartender  { background: #1a2e1a; color: #86efac; }
+    .role-Busser     { background: #2d1f00; color: #fde68a; }
+    .role-Dishwasher { background: #1a1f2d; color: #94a3b8; }
+
+    /* Schedule grid */
+    .schedule-wrapper { overflow-x: auto; }
+
+    table.schedule {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 700px;
+    }
+
+    table.schedule th, table.schedule td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      font-size: 12px;
+      vertical-align: top;
+    }
+
+    table.schedule thead th {
+      background: var(--surface2);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    table.schedule .shift-label {
+      font-weight: 700;
+      font-size: 12px;
+      white-space: nowrap;
+      min-width: 80px;
+      background: var(--surface2);
+    }
+
+    .shift-AM   .shift-label { border-left: 3px solid #fbbf24; }
+    .shift-PM   .shift-label { border-left: 3px solid #6366f1; }
+    .shift-Late .shift-label { border-left: 3px solid #22d3ee; }
+
+    .cell-inner { display: flex; flex-direction: column; gap: 4px; min-height: 60px; }
+
+    .shift-assignment {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface2);
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 11px;
+    }
+
+    .shift-assignment .assign-name { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .shift-assignment .assign-hours { color: var(--text-muted); white-space: nowrap; }
+    .shift-assignment .remove-assign { cursor: pointer; color: var(--text-muted); font-size: 13px; line-height: 1; padding: 0 2px; background: none; border: none; }
+    .shift-assignment .remove-assign:hover { color: var(--red); }
+
+    .add-shift-row {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .add-shift-row select {
+      flex: 1;
+      font-size: 11px;
+      padding: 4px 6px;
+    }
+
+    .add-shift-row input {
+      width: 50px;
+      font-size: 11px;
+      padding: 4px 6px;
+    }
+
+    .add-shift-row button {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .add-shift-row button:hover { background: var(--accent-hover); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* Print */
+    @media print {
+      body { background: white; color: black; font-size: 11px; }
+      header, .budget-panel, .status-bar, .staff-panel, .panel-header .btn, .add-shift-row, .remove-assign, .header-actions { display: none !important; }
+      .two-col { grid-template-columns: 1fr; }
+      .panel { border: 1px solid #ccc; }
+      table.schedule th, table.schedule td { border-color: #ccc; }
+      .shift-assignment { border: 1px solid #ddd; }
+    }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 32px; color: var(--text-muted); font-size: 13px; }
+    .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all 0.25s;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Divider */
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 4px 0 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .week-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .week-nav span {
+      font-size: 12px;
+      color: var(--text-muted);
+      min-width: 140px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1><span>🍽️</span> Restaurant Labor Planner</h1>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="clearSchedule()">🗑 Clear Schedule</button>
+    <button class="btn btn-ghost" onclick="window.print()">🖨 Print</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- Budget Panel -->
+  <div class="budget-panel">
+    <div class="field-group">
+      <label>Weekly Revenue Target ($)</label>
+      <input type="number" id="revenueTarget" placeholder="e.g. 45000" min="0" step="100" oninput="updateBudget()" />
+    </div>
+    <div class="field-group">
+      <label>Labor Cost % Goal</label>
+      <input type="number" id="laborPct" placeholder="e.g. 30" min="0" max="100" step="0.5" oninput="updateBudget()" />
+    </div>
+    <div class="budget-result">
+      <div class="label">Max Labor Budget</div>
+      <div class="value" id="maxBudget">$0</div>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div class="stat-card" id="card-hours">
+      <div class="stat-label">Total Hours</div>
+      <div class="stat-value" id="totalHours">0</div>
+    </div>
+    <div class="stat-card" id="card-labor">
+      <div class="stat-label">Total Labor $</div>
+      <div class="stat-value" id="totalLabor">$0</div>
+    </div>
+    <div class="stat-card" id="card-pct">
+      <div class="stat-label">Actual Labor %</div>
+      <div class="stat-value" id="actualPct">–</div>
+    </div>
+    <div class="stat-card" id="card-status">
+      <div class="stat-label">Budget Status</div>
+      <div class="stat-value" id="budgetStatus">–</div>
+    </div>
+  </div>
+
+  <!-- Two-column: Staff + Schedule -->
+  <div class="two-col">
+
+    <!-- Staff Panel -->
+    <div class="panel staff-panel">
+      <div class="panel-header">
+        <h2>👥 Staff</h2>
+        <span id="staffCount" style="font-size:12px;color:var(--text-muted)">0 employees</span>
+      </div>
+      <div class="panel-body">
+        <div class="section-title">Add Employee</div>
+        <div class="add-staff-form">
+          <input type="text" id="newName" placeholder="Full name" />
+          <div class="form-row">
+            <select id="newRole">
+              <option value="">Role…</option>
+              <option>Server</option>
+              <option>Cook</option>
+              <option>Host</option>
+              <option>Bartender</option>
+              <option>Busser</option>
+              <option>Dishwasher</option>
+            </select>
+            <input type="number" id="newRate" placeholder="$/hr" min="0" step="0.25" />
+          </div>
+          <button class="btn btn-primary" onclick="addStaff()" style="width:100%">+ Add Employee</button>
+        </div>
+
+        <div class="section-title">Employees</div>
+        <div class="staff-list" id="staffList">
+          <div class="empty-state">
+            <div class="icon">👤</div>
+            No staff yet — add someone above
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Schedule Grid -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>📅 Weekly Schedule</h2>
+        <div class="week-nav">
+          <button class="btn btn-ghost btn-sm" onclick="changeWeek(-1)">◀</button>
+          <span id="weekLabel">—</span>
+          <button class="btn btn-ghost btn-sm" onclick="changeWeek(1)">▶</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="schedule-wrapper">
+          <table class="schedule" id="scheduleTable"></table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const SHIFTS = ['AM','PM','Late'];
+const ROLES = ['Server','Cook','Host','Bartender','Busser','Dishwasher'];
+
+let state = {
+  revenueTarget: 0,
+  laborPct: 0,
+  weekOffset: 0,  // 0 = current week
+  staff: [],      // [{id, name, role, rate}]
+  schedule: {}    // { "weekOffset_day_shift": [{staffId, hours}] }
+};
+
+// ─── Storage ──────────────────────────────────────────────────────────────────
+function save() {
+  localStorage.setItem('rlp_state', JSON.stringify(state));
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem('rlp_state');
+    if (raw) {
+      const loaded = JSON.parse(raw);
+      state = { ...state, ...loaded };
+    }
+  } catch(e) {}
+}
+
+// ─── Week helpers ─────────────────────────────────────────────────────────────
+function getWeekDates(offset) {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun
+  const sunday = new Date(now);
+  sunday.setDate(now.getDate() - day + (offset * 7));
+  return DAYS.map((_, i) => {
+    const d = new Date(sunday);
+    d.setDate(sunday.getDate() + i);
+    return d;
+  });
+}
+
+function fmt(d) {
+  return d.toLocaleDateString('en-US', { month:'short', day:'numeric' });
+}
+
+function weekKey(offset, dayIdx, shift) {
+  return `w${offset}_d${dayIdx}_${shift}`;
+}
+
+function changeWeek(dir) {
+  state.weekOffset += dir;
+  save();
+  renderAll();
+}
+
+// ─── Staff ────────────────────────────────────────────────────────────────────
+let nextId = 1;
+
+function addStaff() {
+  const name = document.getElementById('newName').value.trim();
+  const role = document.getElementById('newRole').value;
+  const rate = parseFloat(document.getElementById('newRate').value);
+
+  if (!name) return toast('Enter a name');
+  if (!role) return toast('Pick a role');
+  if (!rate || rate <= 0) return toast('Enter hourly rate');
+
+  state.staff.push({ id: nextId++, name, role, rate });
+  document.getElementById('newName').value = '';
+  document.getElementById('newRole').value = '';
+  document.getElementById('newRate').value = '';
+  save();
+  renderAll();
+  toast(`${name} added`);
+}
+
+function removeStaff(id) {
+  state.staff = state.staff.filter(s => s.id !== id);
+  // Remove from schedule
+  Object.keys(state.schedule).forEach(key => {
+    state.schedule[key] = state.schedule[key].filter(a => a.staffId !== id);
+    if (state.schedule[key].length === 0) delete state.schedule[key];
+  });
+  save();
+  renderAll();
+}
+
+function renderStaffList() {
+  const el = document.getElementById('staffList');
+  document.getElementById('staffCount').textContent = `${state.staff.length} employee${state.staff.length !== 1 ? 's' : ''}`;
+
+  if (state.staff.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">👤</div>No staff yet — add someone above</div>`;
+    return;
+  }
+
+  el.innerHTML = state.staff.map(s => `
+    <div class="staff-item">
+      <div class="staff-info">
+        <div class="staff-name">${escHtml(s.name)}</div>
+        <div class="staff-meta">$${s.rate.toFixed(2)}/hr · ${hoursForStaff(s.id).toFixed(1)}h this week</div>
+      </div>
+      <span class="role-badge role-${s.role}">${s.role}</span>
+      <button class="btn btn-danger btn-sm" onclick="removeStaff(${s.id})">✕</button>
+    </div>
+  `).join('');
+}
+
+function hoursForStaff(staffId) {
+  let total = 0;
+  const prefix = `w${state.weekOffset}_`;
+  Object.keys(state.schedule).filter(k => k.startsWith(prefix)).forEach(key => {
+    state.schedule[key].forEach(a => {
+      if (a.staffId === staffId) total += a.hours;
+    });
+  });
+  return total;
+}
+
+// ─── Schedule ─────────────────────────────────────────────────────────────────
+function addAssignment(dayIdx, shift) {
+  const selId = `sel_${dayIdx}_${shift}`;
+  const hrId  = `hr_${dayIdx}_${shift}`;
+  const staffId = parseInt(document.getElementById(selId).value);
+  const hours   = parseFloat(document.getElementById(hrId).value);
+
+  if (!staffId) return;
+  if (!hours || hours <= 0) return toast('Enter hours > 0');
+
+  const key = weekKey(state.weekOffset, dayIdx, shift);
+  if (!state.schedule[key]) state.schedule[key] = [];
+
+  // Avoid duplicate staff on same shift
+  if (state.schedule[key].find(a => a.staffId === staffId)) {
+    return toast('Already assigned to this shift');
+  }
+
+  state.schedule[key].push({ staffId, hours });
+  document.getElementById(selId).value = '';
+  document.getElementById(hrId).value = '';
+  save();
+  renderAll();
+}
+
+function removeAssignment(dayIdx, shift, staffId) {
+  const key = weekKey(state.weekOffset, dayIdx, shift);
+  if (state.schedule[key]) {
+    state.schedule[key] = state.schedule[key].filter(a => a.staffId !== staffId);
+    if (state.schedule[key].length === 0) delete state.schedule[key];
+  }
+  save();
+  renderAll();
+}
+
+function renderSchedule() {
+  const table = document.getElementById('scheduleTable');
+  const dates = getWeekDates(state.weekOffset);
+
+  // Week label
+  document.getElementById('weekLabel').textContent =
+    `${fmt(dates[0])} – ${fmt(dates[6])}`;
+
+  // Build header
+  let html = '<thead><tr><th>Shift</th>';
+  dates.forEach((d, i) => {
+    html += `<th>${DAYS[i]}<br><span style="font-weight:400;font-size:10px">${fmt(d)}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  SHIFTS.forEach(shift => {
+    html += `<tr class="shift-${shift}">`;
+    html += `<td class="shift-label">${shiftIcon(shift)} ${shift}</td>`;
+    dates.forEach((_, dayIdx) => {
+      const key = weekKey(state.weekOffset, dayIdx, shift);
+      const assignments = state.schedule[key] || [];
+
+      html += `<td><div class="cell-inner">`;
+
+      assignments.forEach(a => {
+        const staff = state.staff.find(s => s.id === a.staffId);
+        if (!staff) return;
+        html += `
+          <div class="shift-assignment">
+            <span class="assign-name">${escHtml(staff.name)}</span>
+            <span class="assign-hours">${a.hours}h</span>
+            <button class="remove-assign" onclick="removeAssignment(${dayIdx},'${shift}',${a.staffId})" title="Remove">✕</button>
+          </div>`;
+      });
+
+      if (state.staff.length > 0) {
+        html += `<div class="add-shift-row">
+          <select id="sel_${dayIdx}_${shift}">
+            <option value="">+ Staff…</option>
+            ${state.staff.map(s => `<option value="${s.id}">${escHtml(s.name)}</option>`).join('')}
+          </select>
+          <input type="number" id="hr_${dayIdx}_${shift}" placeholder="hrs" min="0.5" step="0.5" />
+          <button onclick="addAssignment(${dayIdx},'${shift}')">+</button>
+        </div>`;
+      }
+
+      html += `</div></td>`;
+    });
+    html += '</tr>';
+  });
+
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+function shiftIcon(shift) {
+  return { AM:'☀️', PM:'🌆', Late:'🌙' }[shift] || '';
+}
+
+// ─── Budget calc ──────────────────────────────────────────────────────────────
+function updateBudget() {
+  const rev  = parseFloat(document.getElementById('revenueTarget').value) || 0;
+  const pct  = parseFloat(document.getElementById('laborPct').value) || 0;
+  state.revenueTarget = rev;
+  state.laborPct = pct;
+
+  const maxBudget = rev * (pct / 100);
+  document.getElementById('maxBudget').textContent = '$' + maxBudget.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+
+  save();
+  updateStats();
+}
+
+function calcTotals() {
+  const prefix = `w${state.weekOffset}_`;
+  let totalHours = 0, totalLabor = 0;
+
+  Object.keys(state.schedule).filter(k => k.startsWith(prefix)).forEach(key => {
+    state.schedule[key].forEach(a => {
+      const staff = state.staff.find(s => s.id === a.staffId);
+      if (!staff) return;
+      totalHours += a.hours;
+      totalLabor += a.hours * staff.rate;
+    });
+  });
+  return { totalHours, totalLabor };
+}
+
+function updateStats() {
+  const { totalHours, totalLabor } = calcTotals();
+  const rev = state.revenueTarget;
+  const targetPct = state.laborPct;
+  const maxBudget = rev * (targetPct / 100);
+  const actualPct = rev > 0 ? (totalLabor / rev) * 100 : null;
+
+  document.getElementById('totalHours').textContent = totalHours.toFixed(1);
+  document.getElementById('totalLabor').textContent = '$' + totalLabor.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+
+  // Actual %
+  const pctEl = document.getElementById('actualPct');
+  pctEl.textContent = actualPct !== null ? actualPct.toFixed(1) + '%' : '–';
+
+  // Status
+  const statusEl  = document.getElementById('budgetStatus');
+  const cardHours = document.getElementById('card-hours');
+  const cardLabor = document.getElementById('card-labor');
+  const cardPct   = document.getElementById('card-pct');
+  const cardStat  = document.getElementById('card-status');
+
+  // Reset classes
+  [cardHours, cardLabor, cardPct, cardStat].forEach(c => c.className = 'stat-card');
+
+  if (!rev || !targetPct || totalLabor === 0) {
+    statusEl.textContent = '–';
+    return;
+  }
+
+  const diff = totalLabor - maxBudget;
+  const diffPct = Math.abs(totalPct - targetPct);
+
+  let status, colorClass;
+  if (totalLabor <= maxBudget) {
+    if ((maxBudget - totalLabor) / maxBudget < 0.05) {
+      status = '⚠️ Close';
+      colorClass = 'yellow';
+    } else {
+      status = '✅ On Track';
+      colorClass = 'green';
+    }
+  } else {
+    status = '🔴 Over';
+    colorClass = 'red';
+  }
+
+  statusEl.textContent = status;
+  [cardHours, cardLabor, cardPct, cardStat].forEach(c => c.classList.add(colorClass));
+}
+
+// Standalone totalPct shortcut
+let totalPct = 0;
+
+function updateStatsFixed() {
+  const { totalHours, totalLabor } = calcTotals();
+  const rev = state.revenueTarget;
+  const targetPct = state.laborPct;
+  const maxBudget = rev * (targetPct / 100);
+  totalPct = rev > 0 ? (totalLabor / rev) * 100 : 0;
+
+  document.getElementById('totalHours').textContent = totalHours.toFixed(1);
+  document.getElementById('totalLabor').textContent = '$' + totalLabor.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+
+  const pctEl = document.getElementById('actualPct');
+  pctEl.textContent = rev > 0 ? totalPct.toFixed(1) + '%' : '–';
+
+  const statusEl  = document.getElementById('budgetStatus');
+  const cards = ['card-hours','card-labor','card-pct','card-status'].map(id => document.getElementById(id));
+  cards.forEach(c => c.className = 'stat-card');
+
+  if (!rev || !targetPct || totalLabor === 0) {
+    statusEl.textContent = '–';
+    return;
+  }
+
+  let status, colorClass;
+  if (totalLabor <= maxBudget) {
+    const slack = (maxBudget - totalLabor) / maxBudget;
+    if (slack < 0.05) {
+      status = '⚠️ Close';
+      colorClass = 'yellow';
+    } else {
+      status = '✅ On Track';
+      colorClass = 'green';
+    }
+  } else {
+    status = '🔴 Over Budget';
+    colorClass = 'red';
+  }
+
+  statusEl.textContent = status;
+  cards.forEach(c => c.classList.add(colorClass));
+}
+
+// ─── Clear schedule ───────────────────────────────────────────────────────────
+function clearSchedule() {
+  if (!confirm('Clear all shift assignments for this week?')) return;
+  const prefix = `w${state.weekOffset}_`;
+  Object.keys(state.schedule).filter(k => k.startsWith(prefix)).forEach(k => delete state.schedule[k]);
+  save();
+  renderAll();
+  toast('Schedule cleared');
+}
+
+// ─── Render all ───────────────────────────────────────────────────────────────
+function renderAll() {
+  renderStaffList();
+  renderSchedule();
+  // sync inputs
+  document.getElementById('revenueTarget').value = state.revenueTarget || '';
+  document.getElementById('laborPct').value = state.laborPct || '';
+  const maxBudget = state.revenueTarget * (state.laborPct / 100);
+  document.getElementById('maxBudget').textContent = '$' + maxBudget.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+  updateStatsFixed();
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ─── Utils ────────────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+load();
+// Restore nextId
+nextId = state.staff.length > 0 ? Math.max(...state.staff.map(s => s.id)) + 1 : 1;
+renderAll();
+
+// Hook budget inputs to also trigger updateStatsFixed
+document.getElementById('revenueTarget').addEventListener('input', () => {
+  state.revenueTarget = parseFloat(document.getElementById('revenueTarget').value) || 0;
+  const max = state.revenueTarget * (state.laborPct / 100);
+  document.getElementById('maxBudget').textContent = '$' + max.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+  save();
+  updateStatsFixed();
+});
+document.getElementById('laborPct').addEventListener('input', () => {
+  state.laborPct = parseFloat(document.getElementById('laborPct').value) || 0;
+  const max = state.revenueTarget * (state.laborPct / 100);
+  document.getElementById('maxBudget').textContent = '$' + max.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+  save();
+  updateStatsFixed();
+});
+</script>
+</body>
+</html>
